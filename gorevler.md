@@ -8,11 +8,10 @@
 - Testler gerçek olacak (mock ile "geçti" sayma). Geçince görevi `- [x]` işaretle.
 - Test reposu: `sezerdogru/flow-bulut-test`, workflow: `test.yml`
 - Test token'ı: secrets teki TEST_TOKEN
-- Testlerde bu token'ı `.env` içindeki `GITHUB_TOKEN` değişkeninden kullan. `.env` ve `gorevler.md` dosyalarını commit/push etme; token'ı koda, teste veya loga yazma.
+- Testlerde bu token'ı `.env` içindeki `TEST_TOKEN` değişkeninden kullan. 
 - Referans: `proje/flow-bulut-test`
 
 ## Görev listesi
-- [ ] `.gitignore` içine `.env` ekle, `.env.example` oluştur (`GITHUB_TOKEN=`). Test yaz -> hataları bitir -> push et.
 - [ ] `index.html` oluştur: solda tab menü (sidebar), ilk sekmenin adı "Gmail Test". Test yaz -> hataları bitir -> push et.
 - [ ] Gmail Test sekmesine `repo`, `yaml` ve `token` alanları (token şifre tipinde) ile "Projeye Bağlan" butonu ekle. Test yaz -> hataları bitir -> push et.
 - [ ] "Projeye Bağlan" tıklanınca GitHub API ile repo, yaml ve token doğrulansın; başarı veya hata mesajı ekranda görünsün. Gerçek repo ile test yaz -> hataları bitir -> push et.
