@@ -8,42 +8,42 @@ import subprocess
 import urllib.request
 import urllib.error
 
-API_URL = "https://models." + "github.ai/inference/chat/completions"
-GH_API = "https://api." + "github.com"
-TOKEN = os.environ.get("GITHUB_TOKEN", "")
+GEMINI_KEY = os.environ.get("GEMINI_API_KEY", "")
+GH_TOKEN = os.environ.get("GITHUB_TOKEN", "")
 REPO = os.environ.get("GITHUB_REPOSITORY", "")
-MODELLER = ["openai/gpt-4o-mini", "meta/llama-3.3-70b-instruct", "openai/gpt-4o"]
+GH_API = "https://api." + "github.com"
+MODELLER = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"]
 BASLANGIC_ZAMANI = time.time()
 
 def llm_sor(sistem_mesaji, kullanici_mesaji):
+    if not GEMINI_KEY:
+        raise RuntimeError("HATA: GEMINI_API_KEY bulunamadi! Repo Secrets kismina ekleyin.")
+
     for deneme in range(8):
         model = MODELLER[deneme % len(MODELLER)]
+        url = f"https://googleapis.com{model}:generateContent?key={GEMINI_KEY}"
+        
         payload = json.dumps({
-            "model": model,
-            "messages": [
-                {"role": "system", "content": sistem_mesaji},
-                {"role": "user", "content": kullanici_mesaji}
-            ],
-            "temperature": 0.2
+            "systemInstruction": {"parts": [{"text": sistem_mesaji}]},
+            "contents": [{"parts": [{"text": kullanici_mesaji}]}],
+            "generationConfig": {"temperature": 0.2}
         }).encode("utf-8")
 
-        req = urllib.request.Request(
-            API_URL,
-            data=payload,
-            headers={"Content-Type": "application/json", "Authorization": f"Bearer {TOKEN}"}
-        )
+        req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
         try:
             with urllib.request.urlopen(req, timeout=120) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-                time.sleep(10)
-                return data["choices"][0]["message"]["content"]
+                raw = resp.read().decode("utf-8")
+                data = json.loads(raw)
+                time.sleep(8)  # Dakikada 15 istek free limitini asmamak icin guvenli bekleme
+                return data["candidates"][0]["content"]["parts"][0]["text"]
         except urllib.error.HTTPError as e:
-            print(f"[{model}] Kota/Hata ({e.code}), 65 sn beklenip model degistiriliyor...")
+            err_body = e.read().decode("utf-8", errors="ignore")
+            print(f"[{model}] HTTP {e.code}: {err_body[:150]} -> 65 sn bekleniyor...")
             time.sleep(65)
         except Exception as e:
-            print(f"Baglanti hatasi: {e}, 15 sn bekleniyor...")
+            print(f"[{model}] Baglanti hatasi: {e} -> 15 sn bekleniyor...")
             time.sleep(15)
-    raise RuntimeError("Tum modellerde kota doldu.")
+    raise RuntimeError("Tum Gemini modellerinde deneme limiti asildi.")
 
 def proje_haritasi_cikar():
     harita = []
@@ -98,18 +98,17 @@ def git_push_yap(mesaj):
     subprocess.run(["git", "push"])
 
 def kendini_yeniden_tetikle():
-    if not REPO or not TOKEN:
+    if not REPO or not GH_TOKEN:
         return
     url = f"{GH_API}/repos/{REPO}/actions/workflows/auto_dev.yml/dispatches"
     req = urllib.request.Request(
         url,
         data=json.dumps({"ref": "main"}).encode("utf-8"),
-        headers={"Authorization": f"Bearer {TOKEN}", "Accept": "application/vnd.github.v3+json"},
+        headers={"Authorization": f"Bearer {GH_TOKEN}", "Accept": "application/vnd.github.v3+json"},
         method="POST"
     )
     try:
         urllib.request.urlopen(req, timeout=30)
-        print("Yeni 6 saatlik oturum tetiklendi!")
     except Exception as e:
         print(f"Yeniden tetikleme hatasi: {e}")
 
@@ -129,7 +128,7 @@ def calistir():
 
     while True:
         if time.time() - BASLANGIC_ZAMANI > 18000:
-            log_ekle("🔄 5 saat doldu, 6 saatlik limiti asmamak icin yeni oturum baslatiliyor...")
+            log_ekle("🔄 5 saat doldu, yeni oturum baslatiliyor...")
             git_push_yap("AutoDev: Oturum devri")
             kendini_yeniden_tetikle()
             break

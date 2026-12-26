@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'gorevler.md'
+      - "gorevler.md"
 
 permissions:
   contents: write
@@ -28,4 +28,5 @@ jobs:
       - name: Otonom Ajani Baslat
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: .venv/bin/python agent.py
