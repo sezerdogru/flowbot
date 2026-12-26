@@ -11,7 +11,8 @@ import urllib.error
 GEMINI_KEY = os.environ.get("GEMINI_API_KEY", "")
 GH_TOKEN = os.environ.get("GITHUB_TOKEN", "")
 REPO = os.environ.get("GITHUB_REPOSITORY", "")
-GH_API = "https://api." + "github.com"
+GH_API = "https://api.github.com"
+GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
 MODELLER = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"]
 BASLANGIC_ZAMANI = time.time()
 
@@ -21,7 +22,7 @@ def llm_sor(sistem_mesaji, kullanici_mesaji):
 
     for deneme in range(8):
         model = MODELLER[deneme % len(MODELLER)]
-        url = f"https://googleapis.com{model}:generateContent?key={GEMINI_KEY}"
+        url = f"{GEMINI_BASE}/{model}:generateContent?key={GEMINI_KEY}"
         
         payload = json.dumps({
             "systemInstruction": {"parts": [{"text": sistem_mesaji}]},
@@ -34,11 +35,11 @@ def llm_sor(sistem_mesaji, kullanici_mesaji):
             with urllib.request.urlopen(req, timeout=120) as resp:
                 raw = resp.read().decode("utf-8")
                 data = json.loads(raw)
-                time.sleep(8)  # Dakikada 15 istek free limitini asmamak icin guvenli bekleme
+                time.sleep(8)
                 return data["candidates"][0]["content"]["parts"][0]["text"]
         except urllib.error.HTTPError as e:
             err_body = e.read().decode("utf-8", errors="ignore")
-            print(f"[{model}] HTTP {e.code}: {err_body[:150]} -> 65 sn bekleniyor...")
+            print(f"[{model}] HTTP {e.code}: {err_body[:200]} -> 65 sn bekleniyor...")
             time.sleep(65)
         except Exception as e:
             print(f"[{model}] Baglanti hatasi: {e} -> 15 sn bekleniyor...")
@@ -180,7 +181,7 @@ def calistir():
             satirlar[hedef_idx] = satirlar[hedef_idx].replace("- [ ]", "- [x]", 1)
             with open("gorevler.md", "w", encoding="utf-8") as f:
                 f.writelines(satirlar)
-            log_ekle(f"✅ **Tamamlandi:** {gorev}\n- **Dosyalar:** {', '.join(son_dosyalar)}\n- **Test:** Gecti")
+            log_ekle(f"✅ **Tamamlandi:** {gorev}\n- **Dosyalar:** {', '.join(son_dosyalar)}- **Test:** Gecti")
             git_push_yap(f"AutoDev: {gorev[:50]}")
         else:
             log_ekle(f"❌ **Basarisiz (4 deneme):** {gorev}\n```\n{son_test_cikti[-1000:]}\n```")
