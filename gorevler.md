@@ -1,0 +1,3 @@
+- [ ] proje/ klasöründeki mevcut dosya yapısını analiz et ve temel çalışma testini (proje/tests/test_temel.py) oluştur.
+- [ ] Örnek görev 2: Buraya kendi 2. maddeni yaz.
+- [ ] Örnek görev 3: Buraya kendi 3. maddeni yaz.

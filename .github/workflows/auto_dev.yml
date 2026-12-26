@@ -1,0 +1,31 @@
+name: Otonom Gece Gelistirici Ajan
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'gorevler.md'
+
+permissions:
+  contents: write
+  models: read
+  actions: write
+
+jobs:
+  otonom-kodla:
+    if: "!startsWith(github.event.head_commit.message, 'AutoDev:')"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - name: Repoyu Cek
+        uses: actions/checkout@v4
+
+      - name: Python ve Pytest Kur
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install pytest playwright
+
+      - name: Otonom Ajani Baslat
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: .venv/bin/python agent.py
