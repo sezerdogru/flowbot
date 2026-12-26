@@ -9,42 +9,109 @@ import urllib.request
 import urllib.error
 
 GEMINI_KEY = os.environ.get("GEMINI_API_KEY", "")
+GROQ_KEY = os.environ.get("GROQ_API_KEY", "")
+OPENROUTER_KEY = os.environ.get("OPENROUTER_API_KEY", "")
 GH_TOKEN = os.environ.get("GITHUB_TOKEN", "")
 REPO = os.environ.get("GITHUB_REPOSITORY", "")
+
 GH_API = "https://api.github.com"
 GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
-MODELLER = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"]
+GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
+
 BASLANGIC_ZAMANI = time.time()
 
+def istek_gonder(url, payload_dict, headers):
+    data = json.dumps(payload_dict).encode("utf-8")
+    req = urllib.request.Request(url, data=data, headers=headers)
+    with urllib.request.urlopen(req, timeout=120) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
 def llm_sor(sistem_mesaji, kullanici_mesaji):
-    if not GEMINI_KEY:
-        raise RuntimeError("HATA: GEMINI_API_KEY bulunamadi! Repo Secrets kismina ekleyin.")
+    saglayicilar = []
 
-    for deneme in range(8):
-        model = MODELLER[deneme % len(MODELLER)]
-        url = f"{GEMINI_BASE}/{model}:generateContent?key={GEMINI_KEY}"
-        
-        payload = json.dumps({
-            "systemInstruction": {"parts": [{"text": sistem_mesaji}]},
-            "contents": [{"parts": [{"text": kullanici_mesaji}]}],
-            "generationConfig": {"temperature": 0.2}
-        }).encode("utf-8")
+    if GEMINI_KEY:
+        for m in ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"]:
+            saglayicilar.append(("gemini", m))
 
-        req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
-        try:
-            with urllib.request.urlopen(req, timeout=120) as resp:
-                raw = resp.read().decode("utf-8")
-                data = json.loads(raw)
-                time.sleep(8)
-                return data["candidates"][0]["content"]["parts"][0]["text"]
-        except urllib.error.HTTPError as e:
-            err_body = e.read().decode("utf-8", errors="ignore")
-            print(f"[{model}] HTTP {e.code}: {err_body[:200]} -> 65 sn bekleniyor...")
-            time.sleep(65)
-        except Exception as e:
-            print(f"[{model}] Baglanti hatasi: {e} -> 15 sn bekleniyor...")
-            time.sleep(15)
-    raise RuntimeError("Tum Gemini modellerinde deneme limiti asildi.")
+    if GROQ_KEY:
+        for m in ["llama-3.3-70b-versatile", "qwen-2.5-coder-32b", "llama-3.1-8b-instant"]:
+            saglayicilar.append(("groq", m))
+
+    if OPENROUTER_KEY:
+        for m in ["qwen/qwen-2.5-coder-32b-instruct:free", "meta-llama/llama-3.3-70b-instruct:free", "google/gemini-2.0-flash-exp:free"]:
+            saglayicilar.append(("openrouter", m))
+
+    if not saglayicilar:
+        raise RuntimeError("HATA: Hicbir API anahtari (GEMINI_API_KEY, GROQ_API_KEY veya OPENROUTER_API_KEY) tanimli degil!")
+
+    # Tum saglayicilar arasinda 2 tur don
+    for tur in range(2):
+        for tip, model in saglayicilar:
+            try:
+                if tip == "gemini":
+                    url = f"{GEMINI_BASE}/{model}:generateContent?key={GEMINI_KEY}"
+                    res = istek_gonder(
+                        url,
+                        {
+                            "systemInstruction": {"parts": [{"text": sistem_mesaji}]},
+                            "contents": [{"parts": [{"text": kullanici_mesaji}]}],
+                            "generationConfig": {"temperature": 0.2}
+                        },
+                        {"Content-Type": "application/json"}
+                    )
+                    yanit = res["candidates"][0]["content"]["parts"][0]["text"]
+                elif tip == "groq":
+                    res = istek_gonder(
+                        GROQ_URL,
+                        {
+                            "model": model,
+                            "messages": [
+                                {"role": "system", "content": sistem_mesaji},
+                                {"role": "user", "content": kullanici_mesaji}
+                            ],
+                            "temperature": 0.2
+                        },
+                        {"Content-Type": "application/json", "Authorization": f"Bearer {GROQ_KEY}"}
+                    )
+                    yanit = res["choices"][0]["message"]["content"]
+                elif tip == "openrouter":
+                    res = istek_gonder(
+                        OPENROUTER_URL,
+                        {
+                            "model": model,
+                            "messages": [
+                                {"role": "system", "content": sistem_mesaji},
+                                {"role": "user", "content": kullanici_mesaji}
+                            ],
+                            "temperature": 0.2
+                        },
+                        {
+                            "Content-Type": "application/json",
+                            "Authorization": f"Bearer {OPENROUTER_KEY}",
+                            "HTTP-Referer": "https://github.com/sezerdogru",
+                            "X-Title": "FlowBotAutoDev"
+                        }
+                    )
+                    yanit = res["choices"][0]["message"]["content"]
+
+                print(f"[BASARILI] {tip.upper()} -> {model}")
+                time.sleep(3)
+                return yanit
+
+            except urllib.error.HTTPError as e:
+                err_body = e.read().decode("utf-8", errors="ignore")
+                print(f"[{tip.upper()} | {model}] HTTP {e.code} -> Aninda diger modele geciliyor... ({err_body[:100]})")
+                # 402 (bakiye yok) veya 429 (kota) ise hic beklemeden diger saglayiciya atla
+                time.sleep(2)
+            except Exception as e:
+                print(f"[{tip.upper()} | {model}] Hata: {e} -> Diger modele geciliyor...")
+                time.sleep(2)
+
+        print("Tum saglayicilar denendi, 15 sn sonra son bir tur daha deneniyor...")
+        time.sleep(15)
+
+    raise RuntimeError("Tum yedek saglayicilar ve modeller denendi ancak yanit alinamadi.")
 
 def proje_haritasi_cikar():
     harita = []
@@ -181,7 +248,7 @@ def calistir():
             satirlar[hedef_idx] = satirlar[hedef_idx].replace("- [ ]", "- [x]", 1)
             with open("gorevler.md", "w", encoding="utf-8") as f:
                 f.writelines(satirlar)
-            log_ekle(f"✅ **Tamamlandi:** {gorev}\n- **Dosyalar:** {', '.join(son_dosyalar)}- **Test:** Gecti")
+            log_ekle(f"✅ **Tamamlandi:** {gorev}\n- **Dosyalar:** {', '.join(son_dosyalar)}\n- **Test:** Gecti")
             git_push_yap(f"AutoDev: {gorev[:50]}")
         else:
             log_ekle(f"❌ **Basarisiz (4 deneme):** {gorev}\n```\n{son_test_cikti[-1000:]}\n```")
