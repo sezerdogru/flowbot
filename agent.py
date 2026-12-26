@@ -8,6 +8,8 @@ import subprocess
 import urllib.request
 import urllib.error
 
+sys.stdout.reconfigure(line_buffering=True)
+
 GEMINI_KEY = os.environ.get("GEMINI_API_KEY", "")
 GROQ_KEY = os.environ.get("GROQ_API_KEY", "")
 OPENROUTER_KEY = os.environ.get("OPENROUTER_API_KEY", "")
@@ -24,7 +26,7 @@ BASLANGIC_ZAMANI = time.time()
 def istek_gonder(url, payload_dict, headers):
     data = json.dumps(payload_dict).encode("utf-8")
     req = urllib.request.Request(url, data=data, headers=headers)
-    with urllib.request.urlopen(req, timeout=120) as resp:
+    with urllib.request.urlopen(req, timeout=60) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
 def llm_sor(sistem_mesaji, kullanici_mesaji):
@@ -43,11 +45,11 @@ def llm_sor(sistem_mesaji, kullanici_mesaji):
             saglayicilar.append(("openrouter", m))
 
     if not saglayicilar:
-        raise RuntimeError("HATA: Hicbir API anahtari (GEMINI_API_KEY, GROQ_API_KEY veya OPENROUTER_API_KEY) tanimli degil!")
+        raise RuntimeError("HATA: Hicbir API anahtari tanimli degil!")
 
-    # Tum saglayicilar arasinda 2 tur don
     for tur in range(2):
         for tip, model in saglayicilar:
+            print(f"-> Deneniyor: [{tip.upper()}] {model}...")
             try:
                 if tip == "gemini":
                     url = f"{GEMINI_BASE}/{model}:generateContent?key={GEMINI_KEY}"
@@ -95,21 +97,20 @@ def llm_sor(sistem_mesaji, kullanici_mesaji):
                     )
                     yanit = res["choices"][0]["message"]["content"]
 
-                print(f"[BASARILI] {tip.upper()} -> {model}")
-                time.sleep(3)
+                print(f"[BASARILI] {tip.upper()} -> {model} yanit verdi!")
+                time.sleep(2)
                 return yanit
 
             except urllib.error.HTTPError as e:
                 err_body = e.read().decode("utf-8", errors="ignore")
-                print(f"[{tip.upper()} | {model}] HTTP {e.code} -> Aninda diger modele geciliyor... ({err_body[:100]})")
-                # 402 (bakiye yok) veya 429 (kota) ise hic beklemeden diger saglayiciya atla
-                time.sleep(2)
+                print(f"[ATLANDI] {tip.upper()} | {model} -> HTTP {e.code}: {err_body[:120]}")
+                time.sleep(1)
             except Exception as e:
-                print(f"[{tip.upper()} | {model}] Hata: {e} -> Diger modele geciliyor...")
-                time.sleep(2)
+                print(f"[ATLANDI] {tip.upper()} | {model} -> Hata: {e}")
+                time.sleep(1)
 
-        print("Tum saglayicilar denendi, 15 sn sonra son bir tur daha deneniyor...")
-        time.sleep(15)
+        print("Tum modeller denendi, 10 sn sonra 2. tur basliyor...")
+        time.sleep(10)
 
     raise RuntimeError("Tum yedek saglayicilar ve modeller denendi ancak yanit alinamadi.")
 
@@ -185,6 +186,7 @@ def log_ekle(metin):
         f.write(f"### {time.strftime('%Y-%m-%d %H:%M:%S')}\n{metin}\n\n---\n\n")
 
 def calistir():
+    print("=== OTONOM GELISTIRICI AJAN BASLATILDI ===")
     sistem_prompt = (
         "Sen uzman bir Python/Playwright yazilim mimarisin. "
         "Verilen gorevi 'proje/' klasorundeki mevcut yapiyi bozmadan kodla "
@@ -206,6 +208,7 @@ def calistir():
 
         hedef_idx = next((i for i, s in enumerate(satirlar) if s.strip().startswith("- [ ]")), None)
         if hedef_idx is None:
+            print("=== TUM GOREVLER TAMAMLANDI! ===")
             log_ekle("✅ **TUM GOREVLER BASARIYLA TAMAMLANDI!**")
             git_push_yap("AutoDev: Tum gorevler tamamlandi")
             break
@@ -238,9 +241,11 @@ def calistir():
 
             gecti, son_test_cikti = testi_calistir()
             if gecti:
+                print(f"[TEST GECTI] {gorev}")
                 basarili = True
                 break
             else:
+                print(f"[TEST HATASI] Kod duzeltiliyor...")
                 ek_hata = f"\nPYTEST HATASI ALINDI, DUZELT:\n{son_test_cikti[-2500:]}"
                 ilgili_kodlar = secili_dosyalari_oku(list(set(secilen_yollar + son_dosyalar)))
 
