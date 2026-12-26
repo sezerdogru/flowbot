@@ -17,69 +17,78 @@ GH_TOKEN = os.environ.get("GITHUB_TOKEN", "")
 REPO = os.environ.get("GITHUB_REPOSITORY", "")
 
 GH_API = "https://api.github.com"
-GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
-GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
-OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
+GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta"
+GROQ_BASE = "https://api.groq.com/openai/v1"
+OPENROUTER_BASE = "https://openrouter.ai/api/v1"
 
 BASLANGIC_ZAMANI = time.time()
 
-def istek_gonder(url, payload_dict, headers):
+def http_get(url, headers):
+    req = urllib.request.Request(url, headers=headers)
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+def http_post(url, payload_dict, headers):
     data = json.dumps(payload_dict).encode("utf-8")
     req = urllib.request.Request(url, data=data, headers=headers)
     with urllib.request.urlopen(req, timeout=60) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
-def llm_sor(sistem_mesaji, kullanici_mesaji):
+def aktif_modelleri_kesfet():
     saglayicilar = []
 
-    if GEMINI_KEY:
-        for m in ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"]:
-            saglayicilar.append(("gemini", m))
+    if OPENROUTER_KEY:
+        saglayicilar.append(("openrouter", "openrouter/free"))
+        try:
+            res = http_get(f"{OPENROUTER_BASE}/models", {"Authorization": f"Bearer {OPENROUTER_KEY}"})
+            ucretsiz = [
+                m["id"] for m in res.get("data", [])
+                if ":free" in m.get("id", "") and "vision" not in m.get("id", "").lower() and "image" not in m.get("id", "").lower()
+            ]
+            for mid in ucretsiz[:8]:
+                if ("openrouter", mid) not in saglayicilar:
+                    saglayicilar.append(("openrouter", mid))
+        except Exception as e:
+            print(f"[KESIF] OpenRouter liste hatasi: {e}")
 
     if GROQ_KEY:
-        for m in ["llama-3.3-70b-versatile", "qwen-2.5-coder-32b", "llama-3.1-8b-instant"]:
-            saglayicilar.append(("groq", m))
+        try:
+            res = http_get(f"{GROQ_BASE}/models", {"Authorization": f"Bearer {GROQ_KEY}"})
+            modeller = [
+                m["id"] for m in res.get("data", [])
+                if m.get("active", True) and "whisper" not in m.get("id", "").lower() and "guard" not in m.get("id", "").lower()
+            ]
+            for mid in modeller[:6]:
+                saglayicilar.append(("groq", mid))
+        except Exception as e:
+            print(f"[KESIF] Groq liste hatasi: {e}")
 
-    if OPENROUTER_KEY:
-        for m in ["qwen/qwen-2.5-coder-32b-instruct:free", "meta-llama/llama-3.3-70b-instruct:free", "google/gemini-2.0-flash-exp:free"]:
-            saglayicilar.append(("openrouter", m))
+    if GEMINI_KEY:
+        try:
+            res = http_get(f"{GEMINI_BASE}/models?key={GEMINI_KEY}", {})
+            for m in res.get("models", []):
+                if "generateContent" in m.get("supportedGenerationMethods", []):
+                    ad = m["name"].replace("models/", "")
+                    if "flash" in ad.lower() or "pro" in ad.lower():
+                        saglayicilar.append(("gemini", ad))
+        except Exception as e:
+            print(f"[KESIF] Gemini liste hatasi: {e}")
 
+    print(f"[KESIF] Toplam {len(saglayicilar)} canli model bulundu.")
+    return saglayicilar
+
+def llm_sor(sistem_mesaji, kullanici_mesaji):
+    saglayicilar = aktif_modelleri_kesfet()
     if not saglayicilar:
-        raise RuntimeError("HATA: Hicbir API anahtari tanimli degil!")
+        raise RuntimeError("HATA: Hicbir aktif API modeli bulunamadi! Anahtarlari kontrol edin.")
 
     for tur in range(2):
         for tip, model in saglayicilar:
             print(f"-> Deneniyor: [{tip.upper()}] {model}...")
             try:
-                if tip == "gemini":
-                    url = f"{GEMINI_BASE}/{model}:generateContent?key={GEMINI_KEY}"
-                    res = istek_gonder(
-                        url,
-                        {
-                            "systemInstruction": {"parts": [{"text": sistem_mesaji}]},
-                            "contents": [{"parts": [{"text": kullanici_mesaji}]}],
-                            "generationConfig": {"temperature": 0.2}
-                        },
-                        {"Content-Type": "application/json"}
-                    )
-                    yanit = res["candidates"][0]["content"]["parts"][0]["text"]
-                elif tip == "groq":
-                    res = istek_gonder(
-                        GROQ_URL,
-                        {
-                            "model": model,
-                            "messages": [
-                                {"role": "system", "content": sistem_mesaji},
-                                {"role": "user", "content": kullanici_mesaji}
-                            ],
-                            "temperature": 0.2
-                        },
-                        {"Content-Type": "application/json", "Authorization": f"Bearer {GROQ_KEY}"}
-                    )
-                    yanit = res["choices"][0]["message"]["content"]
-                elif tip == "openrouter":
-                    res = istek_gonder(
-                        OPENROUTER_URL,
+                if tip == "openrouter":
+                    res = http_post(
+                        f"{OPENROUTER_BASE}/chat/completions",
                         {
                             "model": model,
                             "messages": [
@@ -96,10 +105,36 @@ def llm_sor(sistem_mesaji, kullanici_mesaji):
                         }
                     )
                     yanit = res["choices"][0]["message"]["content"]
+                elif tip == "groq":
+                    res = http_post(
+                        f"{GROQ_BASE}/chat/completions",
+                        {
+                            "model": model,
+                            "messages": [
+                                {"role": "system", "content": sistem_mesaji},
+                                {"role": "user", "content": kullanici_mesaji}
+                            ],
+                            "temperature": 0.2
+                        },
+                        {"Content-Type": "application/json", "Authorization": f"Bearer {GROQ_KEY}"}
+                    )
+                    yanit = res["choices"][0]["message"]["content"]
+                elif tip == "gemini":
+                    res = http_post(
+                        f"{GEMINI_BASE}/models/{model}:generateContent?key={GEMINI_KEY}",
+                        {
+                            "systemInstruction": {"parts": [{"text": sistem_mesaji}]},
+                            "contents": [{"parts": [{"text": kullanici_mesaji}]}],
+                            "generationConfig": {"temperature": 0.2}
+                        },
+                        {"Content-Type": "application/json"}
+                    )
+                    yanit = res["candidates"][0]["content"]["parts"][0]["text"]
 
-                print(f"[BASARILI] {tip.upper()} -> {model} yanit verdi!")
-                time.sleep(2)
-                return yanit
+                if yanit and len(yanit.strip()) > 0:
+                    print(f"[BASARILI] {tip.upper()} -> {model} yanit verdi!")
+                    time.sleep(2)
+                    return yanit
 
             except urllib.error.HTTPError as e:
                 err_body = e.read().decode("utf-8", errors="ignore")
@@ -109,10 +144,10 @@ def llm_sor(sistem_mesaji, kullanici_mesaji):
                 print(f"[ATLANDI] {tip.upper()} | {model} -> Hata: {e}")
                 time.sleep(1)
 
-        print("Tum modeller denendi, 10 sn sonra 2. tur basliyor...")
+        print("Tum canli modeller denendi, 10 sn sonra 2. tur basliyor...")
         time.sleep(10)
 
-    raise RuntimeError("Tum yedek saglayicilar ve modeller denendi ancak yanit alinamadi.")
+    raise RuntimeError("Tum canli modeller denendi ancak yanit alinamadi.")
 
 def proje_haritasi_cikar():
     harita = []
