@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "flow-otomasyon": {
+      "command": "D:\\a_kod hayatım\\platform upload\\yardımcı scriptler\\FlowOtomasyon\\.venv\\Scripts\\python.exe",
+      "args": [
+        "D:\\a_kod hayatım\\platform upload\\yardımcı scriptler\\FlowOtomasyon\\mcp_server.py"
+      ]
+    }
+  }
+}
