@@ -90,10 +90,14 @@ def aktif_modelleri_kesfet():
     print(f"[KESIF] Toplam {len(saglayicilar)} canli model bulundu.")
     return saglayicilar
 
-def llm_sor(sistem_mesaji, kullanici_mesaji):
+def llm_sor(sistem_mesaji, kullanici_mesaji, atla=0):
     saglayicilar = aktif_modelleri_kesfet()
     if not saglayicilar:
         raise RuntimeError("HATA: Hicbir aktif API modeli bulunamadi! Anahtarlari kontrol edin.")
+
+    # Her yeni denemede farkli modelden basla
+    kaydir = atla % len(saglayicilar)
+    saglayicilar = saglayicilar[kaydir:] + saglayicilar[:kaydir]
 
     for tur in range(2):
         for tip, model in saglayicilar:
@@ -207,6 +211,17 @@ def dosyalari_yaz(yanit):
         if bloklar:
             break
 
+    if not bloklar:
+        # ``` olmadan yalnizca "dosya:yol" satiriyla gelen yanitlar
+        parcalar = re.split(r"^[ \t]*dosya:[ \t]*([^\s`]+)[ \t]*$", yanit, flags=re.MULTILINE)
+        for yol, kod in zip(parcalar[1::2], parcalar[2::2]):
+            kod = kod.strip()
+            if kod.startswith("```"):
+                kod = kod.partition("\n")[2]
+            kod = re.split(r"^```", kod, flags=re.MULTILINE)[0]
+            if kod.strip():
+                bloklar.append((yol, kod))
+
     yazilanlar = []
     for yol, kod in bloklar:
         yol = os.path.normpath(yol.strip())
@@ -269,7 +284,8 @@ def calistir():
         "Tum yeni dosyalari dogrudan kok dizine yaz (alt klasor acma) "
         "ve mutlaka kok dizine test_*.py adinda calisan bir pytest testi yaz. "
         "Ciktida degistirdigin veya olusturdugun HER dosyayi kesinlikle su formatta ver:\n"
-        "```dosya:ornek.py\n# kod buraya\n```"
+        "```dosya:ornek.py\n# kod buraya\n```\n"
+        "Terminal veya arac cagirma yetkin yok; <tool_call> yazma, dogrudan dosyalari ver."
     )
 
     while True:
@@ -310,10 +326,10 @@ def calistir():
         son_dosyalar = []
         son_test_cikti = ""
 
-        for deneme in range(1, 5):
-            print(f"Deneme {deneme}/4 (Okunan dosyalar: {secilen_yollar})...")
+        for deneme in range(1, 13):
+            print(f"Deneme {deneme}/12 (Okunan dosyalar: {secilen_yollar})...")
             soru = f"GOREV: {gorev}\n\nPROJE HARITASI:\n{harita}\n\nILGILI DOSYA ICERIKLERI:\n{ilgili_kodlar}\n{ek_hata}"
-            yanit = llm_sor(sistem_prompt, soru)
+            yanit = llm_sor(sistem_prompt, soru, atla=deneme - 1)
             son_dosyalar = dosyalari_yaz(yanit)
 
             if not son_dosyalar:
@@ -337,9 +353,10 @@ def calistir():
             log_ekle(f"✅ **Tamamlandi:** {gorev}\n- **Dosyalar:** {', '.join(son_dosyalar)}\n- **Test:** Gecti")
             git_push_yap(f"AutoDev: {gorev[:50]}")
         else:
-            log_ekle(f"❌ **Basarisiz (4 deneme):** {gorev}\n```\n{son_test_cikti[-1000:]}\n```")
+            log_ekle(f"❌ **Basarisiz (12 deneme):** {gorev}\n```\n{son_test_cikti[-1000:]}\n```")
             git_push_yap(f"AutoDev Hata: {gorev[:40]}")
-            break
+            # Actions'ta yesil "succeeded" yerine hata gorunsun
+            sys.exit(1)
 
 if __name__ == "__main__":
     calistir()
