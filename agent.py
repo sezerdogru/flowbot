@@ -2,6 +2,7 @@ import os
 import re
 import ast
 import sys
+import glob
 import json
 import time
 import subprocess
@@ -22,6 +23,18 @@ GROQ_BASE = "https://api.groq.com/openai/v1"
 OPENROUTER_BASE = "https://openrouter.ai/api/v1"
 
 BASLANGIC_ZAMANI = time.time()
+
+# Ajanin uzerine yazamayacagi kok dosyalari (kucuk harfle)
+KORUNAN_DOSYALAR = {"agent.py", "gorevler.md", "ilerleme_logu.md"}
+
+def kok_dosyasi_mi(yol):
+    """Yol, dogrudan kok dizinde duran ve korunmayan bir dosya adi mi?"""
+    return (
+        os.path.basename(yol) == yol
+        and not yol.startswith(".")
+        and yol.lower() not in KORUNAN_DOSYALAR
+        and not os.path.islink(yol)
+    )
 
 def http_get(url, headers):
     req = urllib.request.Request(url, headers=headers)
@@ -166,7 +179,10 @@ def proje_haritasi_cikar():
                     harita.append(f"- {yol}")
             elif f.endswith((".js", ".html", ".json", ".txt", ".md")):
                 harita.append(f"- {yol}")
-    return "\n".join(harita) if harita else "Henuz proje/ icinde dosya yok."
+    for f in sorted(os.listdir(".")):
+        if os.path.isfile(f) and kok_dosyasi_mi(f) and f.endswith((".py", ".js", ".html", ".json", ".txt", ".md")):
+            harita.append(f"- {f}")
+    return "\n".join(harita) if harita else "Henuz dosya yok."
 
 def secili_dosyalari_oku(dosya_listesi):
     icerik = []
@@ -182,7 +198,7 @@ def dosyalari_yaz(yanit):
         # ```dosya:proje/x.py  veya  ```python dosya:proje/x.py
         r"```[^\n`]*?dosya:[ \t]*([^\n`]+)\n(.*?)\n[ \t]*```",
         # ```python  +  ilk satırda "# proje/x.py"
-        r"```[\w+-]*[ \t]*\n#[ \t]*(?:dosya:[ \t]*)?(proje/\S+)[ \t]*\n(.*?)\n[ \t]*```",
+        r"```[\w+-]*[ \t]*\n#[ \t]*(?:dosya:[ \t]*)?([\w./-]+\.(?:py|js|html|json|txt|md))[ \t]*\n(.*?)\n[ \t]*```",
     ]
     yanit = yanit.replace("\r\n", "\n")
     bloklar = []
@@ -194,10 +210,10 @@ def dosyalari_yaz(yanit):
     yazilanlar = []
     for yol, kod in bloklar:
         yol = os.path.normpath(yol.strip())
-        if not yol.startswith("proje" + os.sep):
+        # proje/ salt okunur: yalnizca kok dizine yazilir
+        if not kok_dosyasi_mi(yol):
             print(f"Reddedildi: {yol}")
             continue
-        os.makedirs(os.path.dirname(yol), exist_ok=True)
         with open(yol, "w", encoding="utf-8") as f:
             f.write(kod.strip() + "\n")
         yazilanlar.append(yol)
@@ -208,8 +224,15 @@ def dosyalari_yaz(yanit):
     return yazilanlar
 
 def testi_calistir():
-    os.makedirs("proje/tests", exist_ok=True)
-    sonuc = subprocess.run([sys.executable, "-m", "pytest", "proje/tests"], capture_output=True, text=True)
+    testler = sorted(set(glob.glob("test_*.py") + glob.glob("*_test.py")))
+    if not testler:
+        return False, "Kok dizinde test dosyasi yok. test_*.py adinda bir pytest testi yaz."
+    # proje/ icine __pycache__ yazilmasin
+    ortam = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+    sonuc = subprocess.run(
+        [sys.executable, "-m", "pytest", "-p", "no:cacheprovider", *testler],
+        capture_output=True, text=True, env=ortam
+    )
     return sonuc.returncode == 0, sonuc.stdout + "\n" + sonuc.stderr
 
 def git_push_yap(mesaj):
@@ -242,11 +265,11 @@ def calistir():
     print("=== OTONOM GELISTIRICI AJAN BASLATILDI ===")
     sistem_prompt = (
         "Sen uzman bir Python/Playwright yazilim mimarisin. "
-        "Verilen gorevi 'proje/' klasorundeki mevcut yapiyi bozmadan kodla "
-        "ve mutlaka 'proje/tests/' altina calisan bir pytest testi yaz. "
+        "'proje/' klasoru salt okunurdur: oradaki kodu okuyabilir ve import edebilirsin ama degistiremezsin. "
+        "Tum yeni dosyalari dogrudan kok dizine yaz (alt klasor acma) "
+        "ve mutlaka kok dizine test_*.py adinda calisan bir pytest testi yaz. "
         "Ciktida degistirdigin veya olusturdugun HER dosyayi kesinlikle su formatta ver:\n"
-        "```dosya:proje/ornek.py\n# kod buraya\n```\n"
-        "Testlerde gercek tarayici acmak yerine unittest.mock kullan."
+        "```dosya:ornek.py\n# kod buraya\n```"
     )
 
     while True:
@@ -272,9 +295,14 @@ def calistir():
         harita = proje_haritasi_cikar()
         secim_yaniti = llm_sor(
             "Sadece virgul ile ayrilmis dosya yollarini dondur, baska hicbir sey yazma. Ornek: proje/a.py, proje/b.py",
-            f"GOREV: {gorev}\n\nPROJE HARITASI:\n{harita}\n\nBu gorevi yapmak ve testini yazmak icin hangi mevcut dosyalari okuman gerekiyor? (Hicbiri gerekmiyorsa YOK yaz)"
+            f"GOREV: {gorev}\n\nPROJE HARITASI:\n{harita}\n\n"
+            f"Bu gorevi yapmak ve testini yazmak icin hangi mevcut dosyalari okuman gerekiyor? (Hicbiri gerekmiyorsa YOK yaz)"
         )
-        secilen_yollar = [y.strip() for y in secim_yaniti.split(",") if y.strip().startswith("proje/")]
+        adaylar = [os.path.normpath(y.strip()) for y in secim_yaniti.split(",") if y.strip()]
+        secilen_yollar = [
+            y for y in adaylar
+            if os.path.isfile(y) and (y.startswith("proje" + os.sep) or kok_dosyasi_mi(y))
+        ]
         ilgili_kodlar = secili_dosyalari_oku(secilen_yollar)
 
         ek_hata = ""
@@ -289,7 +317,7 @@ def calistir():
             son_dosyalar = dosyalari_yaz(yanit)
 
             if not son_dosyalar:
-                ek_hata = "\nUYARI: Dosyalari ```dosya:proje/yol.py``` formatinda ver."
+                ek_hata = "\nUYARI: Dosyalari ```dosya:yol.py``` formatinda, kok dizine ver."
                 continue
 
             gecti, son_test_cikti = testi_calistir()
