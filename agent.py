@@ -178,15 +178,33 @@ def secili_dosyalari_oku(dosya_listesi):
     return "\n".join(icerik)
 
 def dosyalari_yaz(yanit):
-    bloklar = re.findall(r"```dosya:([^\n]+)\n(.*?)```", yanit, re.DOTALL)
+    desenler = [
+        # ```dosya:proje/x.py  veya  ```python dosya:proje/x.py
+        r"```[^\n`]*?dosya:[ \t]*([^\n`]+)\n(.*?)\n[ \t]*```",
+        # ```python  +  ilk satırda "# proje/x.py"
+        r"```[\w+-]*[ \t]*\n#[ \t]*(?:dosya:[ \t]*)?(proje/\S+)[ \t]*\n(.*?)\n[ \t]*```",
+    ]
+    yanit = yanit.replace("\r\n", "\n")
+    bloklar = []
+    for desen in desenler:
+        bloklar = re.findall(desen, yanit, re.DOTALL)
+        if bloklar:
+            break
+
     yazilanlar = []
     for yol, kod in bloklar:
-        yol = yol.strip()
-        os.makedirs(os.path.dirname(yol) or ".", exist_ok=True)
+        yol = os.path.normpath(yol.strip())
+        if not yol.startswith("proje" + os.sep):
+            print(f"Reddedildi: {yol}")
+            continue
+        os.makedirs(os.path.dirname(yol), exist_ok=True)
         with open(yol, "w", encoding="utf-8") as f:
             f.write(kod.strip() + "\n")
         yazilanlar.append(yol)
         print(f"Yazildi: {yol}")
+
+    if not yazilanlar:
+        print(f"[FORMAT HATASI] Dosya bulunamadi. Yanitin basi:\n{yanit[:800]}")
     return yazilanlar
 
 def testi_calistir():
