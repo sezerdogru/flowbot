@@ -12,7 +12,7 @@
 - Referans: `proje/flow-bulut-test`
 
 ## Görev listesi
-- [ ] `index.html` oluştur: solda tab menü (sidebar), ilk sekmenin adı "Gmail Test". Test yaz -> hataları bitir -> push et.
+- [x] `index.html` oluştur: solda tab menü (sidebar), ilk sekmenin adı "Gmail Test". Test yaz -> hataları bitir -> push et.
 - [ ] Gmail Test sekmesine `repo`, `yaml` ve `token` alanları (token şifre tipinde) ile "Projeye Bağlan" butonu ekle. Test yaz -> hataları bitir -> push et.
 - [ ] "Projeye Bağlan" tıklanınca GitHub API ile repo, yaml ve token doğrulansın; başarı veya hata mesajı ekranda görünsün. Gerçek repo ile test yaz -> hataları bitir -> push et.
 - [ ] Bağlanınca secrets'taki Gmail hesaplarını listele. GitHub API secret değerlerini vermez, yalnızca adlarını verir: referans projenin Gmail'leri nasıl tuttuğuna bak ve listeyi buna göre çıkar. Şifre veya çerez değerlerini hiçbir yere yazdırma. Gerçek test yaz -> hataları bitir -> push et.
