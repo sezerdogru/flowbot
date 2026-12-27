@@ -109,11 +109,32 @@
       class="mx-auto min-h-0 w-full max-w-7xl flex-1 overflow-y-auto px-4 py-3 pb-24"
     >
       <section id="gmail">
+        <ol class="mb-5 grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-4">
+          <li class="kart [--n:#fbbf24]">
+            <span
+              aria-hidden="true"
+              class="pointer-events-none absolute -right-2 -top-4 text-[9rem] font-extrabold leading-none text-transparent opacity-60 [-webkit-text-stroke:2px_var(--n)]"
+              >1</span
+            ><b class="relative mt-8 text-xl">Bağlantı</b>
+            <small class="relative mb-4 text-sm text-cyan-100/80"
+              >Gmail doğrulama testi.</small
+            ><button id="test" class="kart-btn relative" disabled>Test et</button>
+          </li>
+          <li class="kart [--n:#e879f9]">
+            <span
+              aria-hidden="true"
+              class="pointer-events-none absolute -right-2 -top-4 text-[9rem] font-extrabold leading-none text-transparent opacity-60 [-webkit-text-stroke:2px_var(--n)]"
+              >2</span
+            ><b class="relative mt-8 text-xl">Dağıtım</b>
+            <small class="relative mb-4 text-sm text-cyan-100/80"
+              >Henüz boş.</small
+            ><button id="dagit-test" class="kart-btn relative" disabled>
+              Test et
+            </button>
+          </li>
+        </ol>
         <div class="neon p-5 [--n:#fbbf24]">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <h2 class="text-xl font-extrabold">Gmail doğrulama testi</h2>
-            <button id="test" disabled class="btn">Test et</button>
-          </div>
+          <h2 class="text-xl font-extrabold">Test sonucu</h2>
           <p id="sonuc" class="mt-2 font-semibold text-emerald-300"></p>
           <pre
             id="log"
@@ -134,135 +155,27 @@ Henüz test çalıştırılmadı.</pre
               >1</span
             ><b class="relative mt-8 text-xl">Sahneleri yükle</b>
             <small class="relative mb-4 text-sm text-cyan-100/80"
-              >Dosyaları doğrular ve hesaplara dağıtır.</small
+              >Sahne dosyalarını doğrular.</small
             ><button id="yukle" class="kart-btn relative">Yükle</button>
+          </li>
+          <li class="kart [--n:#e879f9]">
+            <span
+              aria-hidden="true"
+              class="pointer-events-none absolute -right-2 -top-4 text-[9rem] font-extrabold leading-none text-transparent opacity-60 [-webkit-text-stroke:2px_var(--n)]"
+              >2</span
+            ><b class="relative mt-8 text-xl">Dağıtım</b>
+            <small class="relative mb-4 text-sm text-cyan-100/80"
+              >Henüz boş.</small
+            ><button id="dagit" class="kart-btn relative" disabled>Dağıt</button>
           </li>
         </ol>
       </section>
     </main>
 
-    <script>
-      const $ = (id) => document.getElementById(id);
-      const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
-      $("url").value = localStorage.getItem("workerUrl") || "";
-      $("key").value = localStorage.getItem("panelKey") || "";
-
-      function sekme() {
-        const s = location.hash === "#akis" ? "akis" : "gmail";
-        document.body.dataset.mod = s;
-        $("rozet").classList.toggle("hidden", s !== "gmail");
-        document
-          .querySelectorAll("main > section")
-          .forEach((x) => x.classList.toggle("hidden", x.id !== s));
-        document
-          .querySelectorAll(".tab")
-          .forEach((x) => x.classList.toggle("on", x.hash === "#" + s));
-      }
-      addEventListener("hashchange", sekme);
-      sekme();
-
-      // Yükleme henüz buluta bağlanmadı.
-      $("yukle").onclick = () => alert("Yükleme henüz bağlı değil.");
-
-      const api = (yol, method = "GET") => {
-        localStorage.setItem("panelKey", $("key").value.trim());
-        return fetch($("url").value.trim().replace(/\/+$/, "") + yol, {
-          method,
-          cache: "no-store",
-          headers: { "X-Panel-Key": $("key").value.trim() },
-        });
-      };
-
-      async function durumOku() {
-        const res = await api("/api/durum");
-        if (res.status === 404) return null;
-        if (!res.ok) throw new Error("Durum okunamadı (" + res.status + ")");
-        return res.json();
-      }
-
-      $("baglan").onclick = async () => {
-        localStorage.setItem("workerUrl", $("url").value.trim());
-        $("baglan").disabled = true;
-        $("test").disabled = true;
-        try {
-          for (let i = 0; i < 30; i++) {
-            const res = await api("/api/baglan", "POST");
-            if (!res.ok) throw new Error("Bağlanılamadı (" + res.status + ")");
-            const { state } = await res.json();
-            if (state === "Available") {
-              $("baglanti").textContent = "Makine açık.";
-              $("test").disabled = false;
-              return;
-            }
-            $("baglanti").textContent = "Makine uyandırılıyor: " + state;
-            await bekle(5000);
-          }
-          throw new Error("Makine zamanında açılmadı, tekrar dene.");
-        } catch (e) {
-          $("baglanti").textContent = e.message;
-        } finally {
-          $("baglan").disabled = false;
-        }
-      };
-
-      async function resimEkle(hesap) {
-        const res = await api("/api/ekran/" + hesap);
-        if (!res.ok) return;
-        const figure = document.createElement("figure");
-        const img = document.createElement("img");
-        const yazi = document.createElement("figcaption");
-        img.src = URL.createObjectURL(await res.blob());
-        img.alt = hesap + " ekran görüntüsü";
-        img.className = "w-full rounded-xl";
-        figure.className = "neon rounded-2xl p-2 [--n:#67e8f9]";
-        yazi.textContent = hesap;
-        yazi.className = "p-2 text-center font-semibold";
-        figure.append(img, yazi);
-        $("resimler").append(figure);
-      }
-
-      $("test").onclick = async () => {
-        $("test").disabled = true;
-        $("resimler").replaceChildren();
-        $("sonuc").textContent = "Test isteği gönderiliyor...";
-        $("log").textContent = "";
-        try {
-          const eski = (await durumOku())?.zaman;
-          const res = await api("/api/test", "POST");
-          if (!res.ok)
-            throw new Error("Test başlatılamadı (" + res.status + ")");
-          $("sonuc").textContent = "Bot bekleniyor...";
-
-          const bitis = Date.now() + 5 * 60 * 1000;
-          while (Date.now() < bitis) {
-            await bekle(4000);
-            const d = await durumOku();
-            if (!d || d.zaman === eski) continue;
-            $("log").textContent = d.loglar.join("\n");
-            $("log").scrollTop = $("log").scrollHeight;
-            $("sonuc").textContent =
-              d.durum === "calisiyor"
-                ? "Test çalışıyor..."
-                : "Sonuç: " + d.durum;
-            if (d.durum === "calisiyor") continue;
-
-            for (const satir of d.loglar) {
-              const hesap = satir.match(
-                / ([\w-]+): ekran goruntusu yuklendi/,
-              )?.[1];
-              if (hesap) await resimEkle(hesap);
-            }
-            return;
-          }
-          throw new Error(
-            "5 dakikada sonuç gelmedi. Botun çalıştığını kontrol et.",
-          );
-        } catch (e) {
-          $("sonuc").textContent = e.message;
-        } finally {
-          $("test").disabled = false;
-        }
-      };
-    </script>
+    <script src="ortak.js"></script>
+    <script src="test/baglanti.js"></script>
+    <script src="test/dagitim.js"></script>
+    <script src="akis/senaryo.js"></script>
+    <script src="akis/dagitim.js"></script>
   </body>
 </html>

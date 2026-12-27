@@ -1,0 +1,1 @@
+// Dagitim asamasi (henuz bos).
