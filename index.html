@@ -2,55 +2,142 @@
 <html lang="tr">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>FlowBot Panel</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap"
+      rel="stylesheet"
+    />
     <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['"Bricolage Grotesque"', "system-ui", "sans-serif"],
+            },
+          },
+        },
+      };
+    </script>
+    <style type="text/tailwindcss">
+      @layer components {
+        .neon {
+          @apply rounded-3xl border-2 border-[var(--n)] bg-[#06121f] shadow-[0_0_12px_var(--n),0_0_40px_-8px_var(--n),inset_0_0_30px_-12px_var(--n)];
+        }
+        .btn {
+          @apply rounded-full border border-cyan-300 px-5 py-2 font-semibold transition hover:enabled:shadow-[0_0_18px_#67e8f9] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white;
+        }
+        .kart-btn {
+          @apply btn mt-auto w-full border-2 border-[var(--n)] py-3 text-lg hover:enabled:bg-[var(--n)] hover:enabled:text-black hover:enabled:shadow-[0_0_24px_var(--n)];
+        }
+        .kart {
+          @apply neon relative flex min-h-[14rem] flex-col justify-end gap-2 overflow-hidden p-4 transition hover:scale-[1.02] motion-reduce:transform-none;
+        }
+        .tab {
+          @apply rounded-2xl px-4 py-3 font-semibold text-cyan-100 hover:text-white;
+        }
+        .tab.on {
+          @apply bg-cyan-300 text-black shadow-[0_0_20px_#67e8f9];
+        }
+        .alan {
+          @apply rounded-full border border-violet-400 bg-[#06121f] px-4 py-2 focus:border-cyan-300 focus:outline-none focus:shadow-[0_0_16px_#67e8f9];
+        }
+      }
+      /* Test modu: sarı-siyah şerit, sarı ızgara ve sarı sekme */
+      body[data-mod="gmail"] {
+        border-top: 10px solid;
+        border-image: repeating-linear-gradient(45deg, #fbbf24 0 14px, #000 14px 28px) 10;
+        background-image: linear-gradient(#fbbf2420 1px, transparent 1px),
+          linear-gradient(90deg, #fbbf2420 1px, transparent 1px);
+      }
+      body[data-mod="gmail"] nav {
+        --n: #fbbf24;
+      }
+      body[data-mod="gmail"] .tab.on {
+        @apply bg-amber-300 shadow-[0_0_20px_#fbbf24];
+      }
+    </style>
   </head>
-  <body class="min-h-screen bg-slate-100 text-slate-900">
-    <header class="border-b border-slate-300 bg-white">
-      <div class="mx-auto flex max-w-3xl flex-wrap items-center gap-3 p-4">
-        <h1 class="text-lg font-bold">FlowBot</h1>
-        <input
-          id="url"
-          type="url"
-          placeholder="Worker adresi"
-          class="min-w-0 flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm"
-        /><input
-          id="key"
-          type="password"
-          placeholder="Panel key"
-          class="w-40 rounded-md border border-slate-300 px-3 py-2 text-sm"
-        />
-        <button
-          id="baglan"
-          class="rounded-md bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
+  <body
+    class="flex h-screen flex-col overflow-hidden bg-[#020b14] bg-[linear-gradient(#22d3ee14_1px,transparent_1px),linear-gradient(90deg,#22d3ee14_1px,transparent_1px)] bg-[size:40px_40px] font-sans text-white"
+  >
+    <header
+      class="mx-auto flex w-full max-w-7xl flex-none flex-wrap items-center gap-2 px-4 py-3"
+    >
+      <h1
+        class="mr-auto text-4xl font-extrabold [text-shadow:0_0_10px_#e879f9,0_0_30px_#e879f9] md:text-3xl"
+      >
+        FlowBot
+        <span
+          id="rozet"
+          class="ml-2 hidden rounded-lg bg-amber-300 px-2 py-1 align-middle text-base text-black [text-shadow:none]"
+          >Test modu</span
         >
-          Bağlan
-        </button>
-        <p id="baglanti" class="w-full text-sm text-slate-600">Bağlı değil.</p>
-      </div>
+      </h1>
+      <input
+        id="url"
+        type="url"
+        class="alan min-w-0 w-1/2"
+        placeholder="Worker adresi"
+        aria-label="Worker adresi"
+      />
+      <input
+        id="key"
+        type="password"
+        class="alan w-36"
+        placeholder="Panel key"
+        aria-label="Panel key"
+      />
+      <button id="baglan" class="btn">Bağlan</button>
+      <p
+        id="baglanti"
+        role="status"
+        class="w-full rounded-2xl border-2 border-violet-400 bg-violet-950 px-4 py-3 text-center text-lg font-semibold text-white"
+      >
+        Bağlı değil.
+      </p>
     </header>
 
-    <main class="mx-auto max-w-3xl p-4">
-      <section class="rounded-lg border border-slate-300 bg-white p-4">
-        <div class="flex items-center justify-between gap-3">
-          <h2 class="font-semibold">Gmail ve profil doğrulama testi</h2>
-          <button
-            id="test"
-            disabled
-            class="rounded-md bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
+    <nav
+      class="neon fixed bottom-4 left-1/2 z-10 flex w-max max-w-[95vw] -translate-x-1/2 gap-1 overflow-x-auto whitespace-nowrap p-2 [--n:#22d3ee]"
+    >
+      <a class="tab" href="#gmail">Test</a><a class="tab" href="#akis">Akış</a>
+    </nav>
+
+    <main
+      class="mx-auto min-h-0 w-full max-w-7xl flex-1 overflow-y-auto px-4 py-3 pb-24"
+    >
+      <section id="gmail">
+        <div class="neon p-5 [--n:#fbbf24]">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-xl font-extrabold">Gmail doğrulama testi</h2>
+            <button id="test" disabled class="btn">Test et</button>
+          </div>
+          <p id="sonuc" class="mt-2 font-semibold text-emerald-300"></p>
+          <pre
+            id="log"
+            class="mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-2xl border border-lime-300/40 p-4 font-mono text-sm text-lime-200"
           >
-            Test et
-          </button>
-        </div>
-        <p id="sonuc" class="mt-2 text-sm font-semibold"></p>
-        <pre
-          id="log"
-          class="mt-3 max-h-72 overflow-auto whitespace-pre-wrap rounded-md bg-slate-900 p-3 text-xs text-slate-100"
-        >
 Henüz test çalıştırılmadı.</pre
-        >
-        <div id="resimler" class="mt-4 grid gap-4 sm:grid-cols-2"></div>
+          >
+          <div id="resimler" class="mt-4 grid gap-5 sm:grid-cols-2"></div>
+        </div>
+      </section>
+
+      <section id="akis" class="hidden">
+        <ol class="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-4">
+          <li class="kart [--n:#22d3ee]">
+            <span
+              aria-hidden="true"
+              class="pointer-events-none absolute -right-2 -top-4 text-[9rem] font-extrabold leading-none text-transparent opacity-60 [-webkit-text-stroke:2px_var(--n)]"
+              >1</span
+            ><b class="relative mt-8 text-xl">Sahneleri yükle</b>
+            <small class="relative mb-4 text-sm text-cyan-100/80"
+              >Dosyaları doğrular ve hesaplara dağıtır.</small
+            ><button id="yukle" class="kart-btn relative">Yükle</button>
+          </li>
+        </ol>
       </section>
     </main>
 
@@ -59,6 +146,23 @@ Henüz test çalıştırılmadı.</pre
       const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
       $("url").value = localStorage.getItem("workerUrl") || "";
       $("key").value = localStorage.getItem("panelKey") || "";
+
+      function sekme() {
+        const s = location.hash === "#akis" ? "akis" : "gmail";
+        document.body.dataset.mod = s;
+        $("rozet").classList.toggle("hidden", s !== "gmail");
+        document
+          .querySelectorAll("main > section")
+          .forEach((x) => x.classList.toggle("hidden", x.id !== s));
+        document
+          .querySelectorAll(".tab")
+          .forEach((x) => x.classList.toggle("on", x.hash === "#" + s));
+      }
+      addEventListener("hashchange", sekme);
+      sekme();
+
+      // Yükleme henüz buluta bağlanmadı.
+      $("yukle").onclick = () => alert("Yükleme henüz bağlı değil.");
 
       const api = (yol, method = "GET") => {
         localStorage.setItem("panelKey", $("key").value.trim());
@@ -109,9 +213,10 @@ Henüz test çalıştırılmadı.</pre
         const yazi = document.createElement("figcaption");
         img.src = URL.createObjectURL(await res.blob());
         img.alt = hesap + " ekran görüntüsü";
-        img.className = "w-full rounded-md border border-slate-300";
+        img.className = "w-full rounded-xl";
+        figure.className = "neon rounded-2xl p-2 [--n:#67e8f9]";
         yazi.textContent = hesap;
-        yazi.className = "mt-1 text-sm";
+        yazi.className = "p-2 text-center font-semibold";
         figure.append(img, yazi);
         $("resimler").append(figure);
       }
