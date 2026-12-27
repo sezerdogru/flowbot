@@ -14,7 +14,7 @@
 ## Görev listesi
 - [x] `index.html` oluştur: solda tab menü (sidebar), ilk sekmenin adı "Gmail Test". Test yaz -> hataları bitir -> push et.
 - [x] Gmail Test sekmesine `repo`, `yaml` ve `token` alanları (token şifre tipinde) ile "Projeye Bağlan" butonu ekle. Test yaz -> hataları bitir -> push et.
-- [ ] "Projeye Bağlan" tıklanınca GitHub API ile repo, yaml ve token doğrulansın; başarı veya hata mesajı ekranda görünsün. Gerçek repo ile test yaz -> hataları bitir -> push et.
+- [x] "Projeye Bağlan" tıklanınca GitHub API ile repo, yaml ve token doğrulansın; başarı veya hata mesajı ekranda görünsün. Gerçek repo ile test yaz -> hataları bitir -> push et.
 - [ ] Bağlanınca secrets'taki Gmail hesaplarını listele. GitHub API secret değerlerini vermez, yalnızca adlarını verir: referans projenin Gmail'leri nasıl tuttuğuna bak ve listeyi buna göre çıkar. Şifre veya çerez değerlerini hiçbir yere yazdırma. Gerçek test yaz -> hataları bitir -> push et.
 - [ ] Sayfadan `test.yml` workflow'unu `workflow_dispatch` ile başlat (yoksa flow-bulut-test reposuna ekle) ve çalışma durumunu ekranda göster. Gerçek Actions testi yaz -> hataları bitir -> push et.
 - [ ] Workflow her Gmail hesabı için ekran görüntüsü alsın ve `ekran_goruntuleri/` klasörüne commit + push etsin. Repo herkese açıksa görüntülerde hassas bilgi kalmamalı. Gerçek test yaz -> hataları bitir -> push et.

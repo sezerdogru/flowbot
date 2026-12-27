@@ -13,6 +13,10 @@
         .baglan-form label { display: block; font-weight: bold; margin-bottom: 2px; }
         .baglan-form input { width: 320px; padding: 6px; box-sizing: border-box; }
         .baglan-buton { margin-top: 12px; padding: 8px 16px; cursor: pointer; }
+        .baglan-buton:disabled { cursor: wait; opacity: 0.6; }
+        .baglan-mesaj { display: none; margin-top: 12px; padding: 8px 12px; border-radius: 4px; white-space: pre-wrap; }
+        .baglan-mesaj.ok { display: block; background: #e8f5e9; border: 1px solid #2e7d32; color: #1b5e20; }
+        .baglan-mesaj.hata { display: block; background: #fdecea; border: 1px solid #c62828; color: #b71c1c; }
     </style>
 </head>
 <body>
@@ -43,7 +47,9 @@
                 </div>
                 <button type="submit" id="projeye-baglan" class="baglan-buton">Projeye Bağlan</button>
             </form>
+            <div id="baglan-mesaj" class="baglan-mesaj" role="status" aria-live="polite"></div>
         </section>
     </main>
+    <script src="github_baglan.js"></script>
 </body>
 </html>
