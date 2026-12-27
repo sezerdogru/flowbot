@@ -17,7 +17,7 @@
 - [x] "Projeye Bağlan" tıklanınca GitHub API ile repo, yaml ve token doğrulansın; başarı veya hata mesajı ekranda görünsün. Gerçek repo ile test yaz -> hataları bitir -> push et.
 - [x] Bağlanınca secrets'taki Gmail hesaplarını listele. GitHub API secret değerlerini vermez, yalnızca adlarını verir: referans projenin Gmail'leri nasıl tuttuğuna bak ve listeyi buna göre çıkar. Şifre veya çerez değerlerini hiçbir yere yazdırma. Gerçek test yaz -> hataları bitir -> push et.
 - [x] Sayfadan `test.yml` workflow'unu `workflow_dispatch` ile başlat (yoksa flow-bulut-test reposuna ekle) ve çalışma durumunu ekranda göster. Gerçek Actions testi yaz -> hataları bitir -> push et.
-- [ ] Workflow her Gmail hesabı için ekran görüntüsü alsın ve `ekran_goruntuleri/` klasörüne commit + push etsin. Repo herkese açıksa görüntülerde hassas bilgi kalmamalı. Gerçek test yaz -> hataları bitir -> push et.
+- [x] Workflow her Gmail hesabı için ekran görüntüsü alsın ve `ekran_goruntuleri/` klasörüne commit + push etsin. Repo herkese açıksa görüntülerde hassas bilgi kalmamalı. Gerçek test yaz -> hataları bitir -> push et.
 - [ ] Sayfada push edilen ekran görüntülerini hesap bazında göster. Gerçek test yaz -> hataları bitir -> push et.
 - [ ] Uçtan uca gerçek test: bağlan -> Gmail listesi -> Actions -> ekran görüntüleri repoda. Tüm testler geçene kadar düzelt -> push et.
 - [ ] Tüm görevler `[x]` ve tüm testler geçtiyse kısa bir özet yaz ve kendini kapat.

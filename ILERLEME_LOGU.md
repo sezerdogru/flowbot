@@ -36,3 +36,10 @@ Ajan çalıştıkça her adımın özeti ve test sonuçları buraya eklenecektir
 
 ---
 
+### 2026-12-27 12:46:18
+✅ **Tamamlandi:** Workflow her Gmail hesabı için ekran görüntüsü alsın ve `ekran_goruntuleri/` klasörüne commit + push etsin. Repo herkese açıksa görüntülerde hassas bilgi kalmamalı. Gerçek test yaz -> hataları bitir -> push et.
+- **Dosyalar:** test_gmail_ekran_goruntusu.py
+- **Test:** Gecti
+
+---
+
