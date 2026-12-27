@@ -8,3 +8,10 @@ Ajan çalıştıkça her adımın özeti ve test sonuçları buraya eklenecektir
 
 ---
 
+### 2026-12-27 11:29:11
+✅ **Tamamlandi:** Gmail Test sekmesine `repo`, `yaml` ve `token` alanları (token şifre tipinde) ile "Projeye Bağlan" butonu ekle. Test yaz -> hataları bitir -> push et.
+- **Dosyalar:** index.html, test_gmail_baglan.py
+- **Test:** Gecti
+
+---
+

@@ -9,6 +9,10 @@
         .sidebar nav ul { list-style: none; padding: 0; }
         .sidebar nav ul li { margin: 8px 0; }
         main { margin-left: 220px; padding: 20px; }
+        .baglan-form .alan { margin-bottom: 10px; }
+        .baglan-form label { display: block; font-weight: bold; margin-bottom: 2px; }
+        .baglan-form input { width: 320px; padding: 6px; box-sizing: border-box; }
+        .baglan-buton { margin-top: 12px; padding: 8px 16px; cursor: pointer; }
     </style>
 </head>
 <body>
@@ -22,7 +26,24 @@
 
     <main>
         <h1>İçerik</h1>
-        <!-- Main content goes here -->
+        <section id="gmail-test-tab">
+            <h2>Gmail Test</h2>
+            <form id="projeye-baglan-form" class="baglan-form">
+                <div class="alan">
+                    <label for="repo">repo</label>
+                    <input type="text" id="repo" name="repo" autocomplete="off">
+                </div>
+                <div class="alan">
+                    <label for="yaml">yaml</label>
+                    <input type="text" id="yaml" name="yaml" autocomplete="off">
+                </div>
+                <div class="alan">
+                    <label for="token">token</label>
+                    <input type="password" id="token" name="token" autocomplete="new-password">
+                </div>
+                <button type="submit" id="projeye-baglan" class="baglan-buton">Projeye Bağlan</button>
+            </form>
+        </section>
     </main>
 </body>
 </html>
