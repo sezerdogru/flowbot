@@ -4,7 +4,8 @@ $("url").value = localStorage.getItem("workerUrl") || "";
 $("key").value = localStorage.getItem("panelKey") || "";
 
 function sekme() {
-  const s = location.hash === "#akis" ? "akis" : "gmail";
+  const h = location.hash.slice(1);
+  const s = ["akis", "hesaplar"].includes(h) ? h : "gmail";
   document.body.dataset.mod = s;
   $("rozet").classList.toggle("hidden", s !== "gmail");
   document
