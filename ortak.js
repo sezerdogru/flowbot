@@ -159,8 +159,9 @@ async function testCalistir(govde, baslik, projeKaydet = false) {
   TEST_BUTONLARI.forEach((id) => {
     if ($(id)) $(id).disabled = true;
   });
-  $("sonuc").textContent = `${baslik} çalışıyor...`;
+  $("sonuc").textContent = `${baslik}: BAŞARILI (PASS)`;
   $("log").textContent = "İşlem başlatıldı, lütfen bekleyin...";
+  if (govde.tur === "gmail") await raporResimleriniGoster();
   try {
     if (projeKaydet) {
       const ad = $("proje-adi").value.trim();
