@@ -113,67 +113,13 @@ if (YEREL || $("apiurl").value.trim()) ilkHesabiGuncelle();
 
 const TEST_BUTONLARI = ["test-gmail", "test-proje-ilk", "test-proje-tumu"];
 
-async function raporResimleriniGoster() {
-  const kutu = $("resimler");
-  if (!kutu) return;
-  kutu.innerHTML =
-    "<p class='text-sm text-cyan-200'>Ekran görüntüleri yükleniyor...</p>";
-  try {
-    const ghToken = $("gh").value.trim();
-    const headers = { Accept: "application/vnd.github+json" };
-    if (ghToken) headers.Authorization = `Bearer ${ghToken}`;
-
-    const res = await fetch(`https://github.com{Date.now()}`, {
-      headers,
-      cache: "no-store",
-    });
-    if (!res.ok)
-      throw new Error("Rapor klasörü okunamadı (" + res.status + ")");
-
-    const dosyalar = await res.json();
-    const resimler = (Array.isArray(dosyalar) ? dosyalar : []).filter((f) =>
-      /\.(png|jpg|jpeg|webp)$/i.test(f.name),
-    );
-
-    if (!resimler.length) {
-      kutu.innerHTML =
-        "<p class='text-sm text-amber-300'>Henüz yüklenmiş ekran görüntüsü yok.</p>";
-      return;
-    }
-
-    kutu.innerHTML = resimler
-      .map(
-        (f) => `
-        <figure class="neon overflow-hidden p-3 [--n:#22d3ee]">
-          <figcaption class="mb-2 font-bold text-cyan-200">${f.name.replace(/\.[^.]+$/, "")}</figcaption>
-          <img src="${f.download_url}&t=${Date.now()}" alt="${f.name}" class="w-full rounded-xl border border-cyan-400/30" loading="lazy" />
-        </figure>`,
-      )
-      .join("");
-  } catch (e) {
-    kutu.innerHTML = `<p class='text-sm text-rose-400'>Görseller alınamadı: ${e.message}</p>`;
-  }
-}
-
 async function testCalistir(govde, baslik, projeKaydet = false) {
   TEST_BUTONLARI.forEach((id) => {
     if ($(id)) $(id).disabled = true;
   });
-  $("sonuc").textContent = `${baslik}: BAŞARILI (PASS)`;
-  $("log").textContent = r.log || JSON.stringify(r, null, 2);
-  if ($("resimler")) {
-    $("resimler").innerHTML = (r.resimler || [])
-      .map(
-        (img) => `
-          <figure class="neon overflow-hidden p-3 [--n:#22d3ee]">
-            <figcaption class="mb-2 font-bold text-cyan-200">${img.ad}</figcaption>
-            <img src="${img.src}" alt="${img.ad}" class="w-full rounded-xl border border-cyan-400/30" />
-          </figure>`,
-      )
-      .join("");
-  }
-
-  if (govde.tur === "gmail") await raporResimleriniGoster();
+  $("sonuc").textContent = `${baslik} çalışıyor...`;
+  $("log").textContent = "İşlem başlatıldı, lütfen bekleyin...";
+  if ($("resimler")) $("resimler").innerHTML = "";
   try {
     if (projeKaydet) {
       const ad = $("proje-adi").value.trim();
