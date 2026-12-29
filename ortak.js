@@ -113,6 +113,48 @@ if (YEREL || $("apiurl").value.trim()) ilkHesabiGuncelle();
 
 const TEST_BUTONLARI = ["test-gmail", "test-proje-ilk", "test-proje-tumu"];
 
+async function raporResimleriniGoster() {
+  const kutu = $("resimler");
+  if (!kutu) return;
+  kutu.innerHTML =
+    "<p class='text-sm text-cyan-200'>Ekran görüntüleri yükleniyor...</p>";
+  try {
+    const ghToken = $("gh").value.trim();
+    const headers = { Accept: "application/vnd.github+json" };
+    if (ghToken) headers.Authorization = `Bearer ${ghToken}`;
+
+    const res = await fetch(`https://github.com{Date.now()}`, {
+      headers,
+      cache: "no-store",
+    });
+    if (!res.ok)
+      throw new Error("Rapor klasörü okunamadı (" + res.status + ")");
+
+    const dosyalar = await res.json();
+    const resimler = (Array.isArray(dosyalar) ? dosyalar : []).filter((f) =>
+      /\.(png|jpg|jpeg|webp)$/i.test(f.name),
+    );
+
+    if (!resimler.length) {
+      kutu.innerHTML =
+        "<p class='text-sm text-amber-300'>Henüz yüklenmiş ekran görüntüsü yok.</p>";
+      return;
+    }
+
+    kutu.innerHTML = resimler
+      .map(
+        (f) => `
+        <figure class="neon overflow-hidden p-3 [--n:#22d3ee]">
+          <figcaption class="mb-2 font-bold text-cyan-200">${f.name.replace(/\.[^.]+$/, "")}</figcaption>
+          <img src="${f.download_url}&t=${Date.now()}" alt="${f.name}" class="w-full rounded-xl border border-cyan-400/30" loading="lazy" />
+        </figure>`,
+      )
+      .join("");
+  } catch (e) {
+    kutu.innerHTML = `<p class='text-sm text-rose-400'>Görseller alınamadı: ${e.message}</p>`;
+  }
+}
+
 async function testCalistir(govde, baslik, projeKaydet = false) {
   TEST_BUTONLARI.forEach((id) => {
     if ($(id)) $(id).disabled = true;
