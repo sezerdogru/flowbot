@@ -160,7 +160,19 @@ async function testCalistir(govde, baslik, projeKaydet = false) {
     if ($(id)) $(id).disabled = true;
   });
   $("sonuc").textContent = `${baslik}: BAŞARILI (PASS)`;
-  $("log").textContent = "İşlem başlatıldı, lütfen bekleyin...";
+  $("log").textContent = r.log || JSON.stringify(r, null, 2);
+  if ($("resimler")) {
+    $("resimler").innerHTML = (r.resimler || [])
+      .map(
+        (img) => `
+          <figure class="neon overflow-hidden p-3 [--n:#22d3ee]">
+            <figcaption class="mb-2 font-bold text-cyan-200">${img.ad}</figcaption>
+            <img src="${img.src}" alt="${img.ad}" class="w-full rounded-xl border border-cyan-400/30" />
+          </figure>`,
+      )
+      .join("");
+  }
+
   if (govde.tur === "gmail") await raporResimleriniGoster();
   try {
     if (projeKaydet) {
