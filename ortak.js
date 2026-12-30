@@ -61,12 +61,15 @@ async function motor(yol, govde) {
     body: govde && JSON.stringify(govde),
   });
   const r = await res.json().catch(() => ({}));
-  if (!res.ok || r.ok === false)
-    throw new Error(
+  if (!res.ok || r.ok === false) {
+    const hata = new Error(
       []
         .concat(r.hata || r.hatalar || "Sunucu hatası (" + res.status + ")")
         .join(" | "),
     );
+    hata.yanit = r; // FAIL olsa da log ve resimler gösterilsin
+    throw hata;
+  }
   return r;
 }
 
@@ -113,6 +116,21 @@ if (YEREL || $("apiurl").value.trim()) ilkHesabiGuncelle();
 
 const TEST_BUTONLARI = ["test-gmail", "test-proje-ilk", "test-proje-tumu"];
 
+function resimleriCiz(resimler) {
+  const kap = $("resimler");
+  if (!kap || !resimler?.length) return;
+  const kacis = (s) =>
+    String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+  kap.innerHTML = resimler
+    .map(
+      ({ ad, src }) => `<figure class="rounded-2xl border border-lime-300/40 p-2">
+        <img src="${kacis(src)}" alt="${kacis(ad)} ekran görüntüsü" class="w-full rounded-xl" />
+        <figcaption class="mt-2 text-center text-sm">${kacis(ad)}</figcaption>
+      </figure>`,
+    )
+    .join("");
+}
+
 async function testCalistir(govde, baslik, projeKaydet = false) {
   TEST_BUTONLARI.forEach((id) => {
     if ($(id)) $(id).disabled = true;
@@ -126,6 +144,7 @@ async function testCalistir(govde, baslik, projeKaydet = false) {
       if (ad) await motor("proje", { ad });
     }
     const r = await motor("test", govde);
+    resimleriCiz(r.resimler);
     if (r.arka_plan) {
       for (let i = 0; i < 60; i++) {
         await bekle(3000);
@@ -149,12 +168,14 @@ async function testCalistir(govde, baslik, projeKaydet = false) {
           return;
         }
       }
+      throw new Error("3 dakikada bitmedi; işlem hâlâ sürüyor olabilir.");
     }
     $("sonuc").textContent = `${baslik}: BAŞARILI (PASS)`;
     $("log").textContent = r.log || JSON.stringify(r, null, 2);
   } catch (e) {
     $("sonuc").textContent = `${baslik}: HATA (FAIL)`;
-    $("log").textContent = e.message;
+    $("log").textContent = e.yanit?.log || e.message;
+    resimleriCiz(e.yanit?.resimler);
   } finally {
     TEST_BUTONLARI.forEach((id) => {
       if ($(id)) $(id).disabled = false;
