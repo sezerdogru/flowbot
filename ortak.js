@@ -1,4 +1,4 @@
-﻿const $ = (id) => document.getElementById(id);
+const $ = (id) => document.getElementById(id);
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
 // Flow motoru: localhost'ta aynı sunucu, GitHub Pages'te Codespace API'si.
 const YEREL = ["localhost", "127.0.0.1"].includes(location.hostname);
@@ -96,6 +96,10 @@ let ilkAktifHesap = "";
 async function ilkHesabiGuncelle() {
   try {
     const d = await motor("durum");
+    if ($("baglanti")) {
+      const siradaki = d.dagitim?.siradaki ? ` · Sıradaki video: ${d.dagitim.siradaki}` : "";
+      $("baglanti").textContent = `${d.makine || "Makine açık."}${siradaki}`;
+    }
     if (d.proje_adi && $("proje-adi") && !$("proje-adi").value)
       $("proje-adi").value = d.proje_adi;
     const ilk = (d.hesaplar || []).find((h) => h.aktif);
@@ -104,7 +108,11 @@ async function ilkHesabiGuncelle() {
       if ($("test-proje-ilk"))
         $("test-proje-ilk").textContent = `İlk Hesap (${ilk.ad})`;
     }
-  } catch (_) {}
+  } catch (e) {
+    if ($("baglanti") && $("apiurl").value.trim()) {
+      $("baglanti").textContent = "Makine kapalı veya erişilemiyor (" + e.message + ")";
+    }
+  }
 }
 if (YEREL || $("apiurl").value.trim()) ilkHesabiGuncelle();
 
