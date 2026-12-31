@@ -5,12 +5,6 @@ const YEREL = ["localhost", "127.0.0.1"].includes(location.hostname);
 $("url").value = localStorage.getItem("workerUrl") || "";
 $("key").value = localStorage.getItem("panelKey") || "";
 
-$("gh").value = localStorage.getItem("ghToken") || "";
-$("gh").onchange = () => {
-  localStorage.setItem("ghToken", $("gh").value.trim());
-  location.reload();
-};
-
 function sekme() {
   const h = location.hash.slice(1);
   // Test sekmesi Codespace bağlantısını sınar; yerelde yoktur.
@@ -39,7 +33,7 @@ const api = (yol, method = "GET") => {
 $("apiurl").value = localStorage.getItem("apiUrl") || "";
 // Yerelde hiçbir yere bağlanılmaz: uzak bağlantı alanları gizlenir.
 if (YEREL) {
-  ["url", "key", "gh", "apiurl", "baglan", "baglanti"].forEach(
+  ["url", "key", "apiurl", "baglan", "baglanti"].forEach(
     (id) => ($(id).hidden = true),
   );
 }
@@ -123,7 +117,10 @@ function resimleriCiz(resimler) {
     String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
   kap.innerHTML = resimler
     .map(
-      ({ ad, src }) => `<figure class="rounded-2xl border border-lime-300/40 p-2">
+      ({
+        ad,
+        src,
+      }) => `<figure class="rounded-2xl border border-lime-300/40 p-2">
         <img src="${kacis(src)}" alt="${kacis(ad)} ekran görüntüsü" class="w-full rounded-xl" />
         <figcaption class="mt-2 text-center text-sm">${kacis(ad)}</figcaption>
       </figure>`,

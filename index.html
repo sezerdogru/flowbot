@@ -83,7 +83,7 @@
     </style>
   </head>
   <body
-    class="flex h-screen flex-col overflow-hidden bg-[#020b14] bg-[linear-gradient(#22d3ee14_1px,transparent_1px),linear-gradient(90deg,#22d3ee14_1px,transparent_1px)] bg-[size:40px_40px] font-sans text-white"
+    class="flex flex-col bg-[#020b14] bg-[linear-gradient(#22d3ee14_1px,transparent_1px),linear-gradient(90deg,#22d3ee14_1px,transparent_1px)] bg-[size:40px_40px] font-sans text-white"
   >
     <header
       class="mx-auto flex w-full max-w-7xl flex-none flex-wrap items-center gap-2 px-4 py-3"
@@ -101,7 +101,7 @@
       <input
         id="url"
         type="url"
-        class="alan min-w-0 w-1/3"
+        class="alan min-w-0"
         placeholder="Worker adresi"
         aria-label="Worker adresi"
       />
@@ -112,17 +112,11 @@
         placeholder="Panel key"
         aria-label="Panel key"
       />
-      <input
-        id="gh"
-        type="password"
-        class="alan w-40"
-        placeholder="GitHub token"
-        aria-label="GitHub token"
-      />
+
       <input
         id="apiurl"
         type="url"
-        class="alan min-w-0 w-1/4"
+        class="alan min-w-0"
         placeholder="Codespace API (…-8766.app.github.dev)"
         aria-label="Codespace API adresi"
       />
@@ -132,9 +126,20 @@
         placeholder="Proje adı"
         aria-label="Proje adı"
       />
-      <button id="proje-kaydet" class="btn border-lime-300">Kaydet</button>
+      <button
+        id="proje-kaydet"
+        class="btn border-2 border-lime-200 bg-lime-300 text-black shadow-[0_0_12px_#a3e635,0_0_35px_#a3e635,0_0_60px_-8px_#a3e635] hover:enabled:brightness-110 hover:enabled:shadow-[0_0_18px_#a3e635,0_0_50px_#a3e635,0_0_80px_#a3e635]"
+      >
+        Kaydet
+      </button>
 
-      <button id="baglan" class="btn">Bağlan</button>
+      <button
+        id="baglan"
+        class="btn border-2 border-cyan-200 bg-cyan-300 text-black shadow-[0_0_12px_#67e8f9,0_0_35px_#67e8f9,0_0_60px_-8px_#67e8f9] hover:enabled:brightness-110 hover:enabled:shadow-[0_0_18px_#67e8f9,0_0_50px_#67e8f9,0_0_80px_#67e8f9]"
+      >
+        Bağlan
+      </button>
+
       <p
         id="baglanti"
         role="status"
@@ -175,7 +180,7 @@
               class="pointer-events-none absolute -right-2 -top-4 text-[9rem] font-extrabold leading-none text-transparent opacity-60 [-webkit-text-stroke:2px_var(--n)]"
               >2</span
             ><b class="relative mt-8 text-xl">Projeleri Aç</b>
-            <small class="relative text-sm text-cyan-100/80"
+            <small class="relative mb-4 text-sm text-cyan-100/80"
               >Her hesapta projeyi bulur ya da oluşturur.</small
             >
 
