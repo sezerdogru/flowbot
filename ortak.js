@@ -33,7 +33,7 @@ const api = (yol, method = "GET") => {
 $("apiurl").value = localStorage.getItem("apiUrl") || "";
 // Yerelde hiçbir yere bağlanılmaz: uzak bağlantı alanları gizlenir.
 if (YEREL) {
-  ["url", "key", "apiurl", "baglan", "baglanti"].forEach(
+  ["url", "key", "apiurl", "kapat", "baglan", "baglanti"].forEach(
     (id) => ($(id).hidden = true),
   );
 }
@@ -91,13 +91,31 @@ $("baglan").onclick = async () => {
   }
 };
 
+if ($("kapat")) {
+  $("kapat").onclick = async () => {
+    if (!confirm("Codespace makinesi kapatılsın mı?")) return;
+    $("kapat").disabled = true;
+    $("baglanti").textContent = "Makine kapatılıyor...";
+    try {
+      const r = await motor("kapat", {});
+      $("baglanti").textContent = r.not || "Makine kapatıldı.";
+    } catch (e) {
+      $("baglanti").textContent = "Kapatma hatası: " + e.message;
+    } finally {
+      $("kapat").disabled = false;
+    }
+  };
+}
+
 let ilkAktifHesap = "";
 
 async function ilkHesabiGuncelle() {
   try {
     const d = await motor("durum");
     if ($("baglanti")) {
-      const siradaki = d.dagitim?.siradaki ? ` · Sıradaki video: ${d.dagitim.siradaki}` : "";
+      const siradaki = d.dagitim?.siradaki
+        ? ` · Sıradaki video: ${d.dagitim.siradaki}`
+        : "";
       $("baglanti").textContent = `${d.makine || "Makine açık."}${siradaki}`;
     }
     if (d.proje_adi && $("proje-adi") && !$("proje-adi").value)
@@ -110,7 +128,8 @@ async function ilkHesabiGuncelle() {
     }
   } catch (e) {
     if ($("baglanti") && $("apiurl").value.trim()) {
-      $("baglanti").textContent = "Makine kapalı veya erişilemiyor (" + e.message + ")";
+      $("baglanti").textContent =
+        "Makine kapalı veya erişilemiyor (" + e.message + ")";
     }
   }
 }
